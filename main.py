@@ -10,15 +10,16 @@ def compute_model_output(x, w, b):
 
     Args:
       x (ndarray (m,)): Data, m examples
-      w, b (scalar)   : model parameters
+      w (ndarray (m,)): weights
+      b (scalar)   : model parameter
 
     Returns:
       f_wb (ndarray (m,)): model prediction
     """
-    m = len(x)
+    m = x.shape[0]
     f_wb = np.zeros(m)
     for i in range(m):
-        f_wb[i] = w * x[i] + b
+        f_wb[i] = np.dot(x[i], w) + b
     return f_wb
 
 
@@ -38,19 +39,19 @@ def compute_cost(x, y, w, b):
     m = x.shape[0]
     cost_sum = 0
     for i in range(m):
-        prediction = w * x[i] + b
+        prediction = np.dot(x[i], w) + b
         cost_sum += (prediction - y[i]) ** 2
     return (1 / (2 * m)) * cost_sum
 
 
 def compute_gradient(x, y, w, b):
     """Computes the gradient of the cost function with respect to w and b."""
-    m = len(x)
+    m = x.shape[0]
     dj_dw = 0
     dj_db = 0
 
     for i in range(m):
-        prediction = w * x[i] + b
+        prediction = np.dot(x[i], w) + b
         error = prediction - y[i]
         dj_dw += error * x[i]
         dj_db += error
@@ -60,7 +61,7 @@ def compute_gradient(x, y, w, b):
 
 def gradient_descent(x, y, w_init, b_init, rate, steps):
     """Runs gradient descent to learn w and b."""
-    w = w_init
+    w = np.array(w_init, dtype=float)
     b = b_init
 
     for _ in range(steps):
@@ -72,25 +73,34 @@ def gradient_descent(x, y, w_init, b_init, rate, steps):
 
 
 if __name__ == "__main__":
-    x_train = data.data[:, 2]
+    x_train = data.data
     y_train = data.target
 
-    trained_w, trained_b = gradient_descent(x_train, y_train, 100, 100, 0.1, 2000)
+    w_init = np.zeros(x_train.shape[1])
+    b_init = 0.0
 
-    initial_pred = compute_model_output(x_train, 100, 100)
+    initial_pred = compute_model_output(x_train, w_init, b_init)
+    initial_cost = compute_cost(x_train, y_train, w_init, b_init)
+
+    trained_w, trained_b = gradient_descent(x_train, y_train, w_init, b_init, 0.5, 5000)
+
     trained_pred = compute_model_output(x_train, trained_w, trained_b)
     final_cost = compute_cost(x_train, y_train, trained_w, trained_b)
 
-    print(f"[Model-01] Initial predictions: {initial_pred}")
-    print(f"[Model-01] Trained predictions: {trained_pred}")
-    print(f"[Model-01] Learned w = {trained_w:.4f}, b = {trained_b:.4f}, cost = {final_cost:.6f}")
+    print(f"[Model-01] Dataset shape: X={x_train.shape}, y={y_train.shape}")
+    print(f"[Model-01] Initial cost: {initial_cost:.2f} -> Final cost: {final_cost:.2f}")
+    print(f"[Model-01] Learned b = {trained_b:.4f}")
+    print(f"[Model-01] Learned w = {np.round(trained_w, 2)}")
+    print(f"[Model-01] First 5 actual:    {y_train[:5]}")
+    print(f"[Model-01] First 5 predicted: {np.round(trained_pred[:5], 1)}")
 
-    plt.plot(x_train, initial_pred, c="b", label="Initial Prediction (w=100, b=100)")
-    plt.plot(x_train, trained_pred, c="g", label="Trained Prediction")
-    plt.scatter(x_train, y_train, marker="x", c="r", label="Actual Values")
+    plt.scatter(y_train, initial_pred, c="b", alpha=0.35, label="Initial Prediction")
+    plt.scatter(y_train, trained_pred, c="g", alpha=0.6, label="Trained Prediction")
+    min_val, max_val = y_train.min(), y_train.max()
+    plt.plot([min_val, max_val], [min_val, max_val], "r--", label="Ideal Fit (Predicted = Actual)")
 
-    plt.title("Model-01: Linear Regression")
-    plt.ylabel("Target")
-    plt.xlabel("Feature")
+    plt.title("Model-01: Multi-Feature Linear Regression")
+    plt.xlabel("Actual Target")
+    plt.ylabel("Predicted Target")
     plt.legend()
     plt.show()
